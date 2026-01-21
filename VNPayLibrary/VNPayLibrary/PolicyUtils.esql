@@ -1,0 +1,6 @@
+BROKER SCHEMA VNPayLibrary
+
+CREATE PROCEDURE getPolicyValue (IN policyName CHARACTER,IN policyVar CHARACTER)
+RETURNS CHARACTER
+LANGUAGE java
+EXTERNAL NAME "vn.com.vrb.common.PolicyUtils.getPolicyVar";

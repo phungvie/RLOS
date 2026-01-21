@@ -1,0 +1,73 @@
+
+PATH com.ishahzadtech.ace.logging;
+CREATE COMPUTE MODULE postValidations_proccess
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		-- CALL CopyMessageHeaders();
+		-- CALL CopyEntireMessage();
+		DECLARE headerBlob BLOB ASBITSTREAM(InputRoot.HTTPInputHeader);
+		CALL logBLOB('Request - Header  ', headerBlob);
+		DECLARE bodyRequest BLOB ASBITSTREAM(InputRoot.JSON.Data);
+		CALL logBLOB('Request - Body ', bodyRequest);
+		CREATE FIELD OutputRoot.JSON.Data;
+		DECLARE requestID CHARACTER InputRoot.HTTPInputHeader."X-Request-Id";
+		DECLARE datetime  CHARACTER InputRoot.HTTPInputHeader."X-Datetime";	
+		DECLARE qrCodesStr CHARACTER;
+		DECLARE i INTEGER 1;
+		SET qrCodesStr = '';
+		
+		IF EXISTS(InputRoot.JSON.Data.data.qrcodes.Item[]) THEN
+		  WHILE i <= CARDINALITY(InputRoot.JSON.Data.data.qrcodes.Item[]) DO
+		
+		    SET qrCodesStr =
+		      qrCodesStr
+		      || CAST(InputRoot.JSON.Data.data.qrcodes.Item[i] AS CHARACTER);
+		
+		    SET i = i + 1;
+		  END WHILE;
+		END IF;
+		DECLARE signData CHARACTER;
+		SET signData =
+		      requestID
+		   || datetime
+		   || '970424'
+		   || qrCodesStr
+		   || COALESCE(InputRoot.JSON.Data.data.mobile, '')
+		   || 'check-data'
+		   || 'VRB';
+		DECLARE keyPEM CHARACTER VNPayLibrary.getPolicyValue('{VnpayPolicy}:DigitalSignatureConfig','PRIVATE_KEY_PEM');
+		DECLARE signatureValue CHARACTER;
+		SET signatureValue = VNPayLibrary.sign(signData,keyPEM);
+		
+		-- Header
+	    SET OutputRoot.JSON.Data.bankCode    = '970424';
+	    SET OutputRoot.JSON.Data.requestId   = requestID;
+	    SET OutputRoot.JSON.Data.requestTime = datetime;    
+	    -- Other fields
+	    SET OutputRoot.JSON.Data.qrcodes   = InputRoot.JSON.Data.data.qrcodes;
+	    SET OutputRoot.JSON.Data.mobile      = InputRoot.JSON.Data.data.mobile;
+	    SET OutputRoot.JSON.Data.msgType     = 'check-data';
+	    SET OutputRoot.JSON.Data.appName     = 'VRB';
+	    -- Gán chữ ký vào 
+        SET OutputRoot.JSON.Data.signature = signatureValue;
+		
+		
+		DECLARE bodyResponse BLOB ASBITSTREAM(OutputRoot.JSON.Data);
+		CALL logBLOB('Response - Body ', bodyResponse);
+		RETURN TRUE;
+	END;
+
+	CREATE PROCEDURE CopyMessageHeaders() BEGIN
+		DECLARE I INTEGER 1;
+		DECLARE J INTEGER;
+		SET J = CARDINALITY(InputRoot.*[]);
+		WHILE I < J DO
+			SET OutputRoot.*[I] = InputRoot.*[I];
+			SET I = I + 1;
+		END WHILE;
+	END;
+
+	CREATE PROCEDURE CopyEntireMessage() BEGIN
+		SET OutputRoot = InputRoot;
+	END;
+END MODULE;

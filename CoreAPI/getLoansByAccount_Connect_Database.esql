@@ -1,0 +1,88 @@
+
+
+PATH com.ishahzadtech.ace.logging;
+CREATE COMPUTE MODULE getLoansByAccount_Connect_Database
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE account_number CHARACTER InputLocalEnvironment.REST.Input.Parameters.account_number;
+
+		DECLARE queryRef REFERENCE TO InputLocalEnvironment.REST.Input.Parameters;
+
+		DECLARE headerBlob BLOB ASBITSTREAM(InputRoot.HTTPInputHeader);
+		DECLARE queryStrRef CHARACTER InputRoot.HTTPInputHeader."X-Query-String";
+		-- Kiểm tra Page
+
+		CALL logBLOB('Request - Header  ', headerBlob);
+
+--		DECLARE p_page INTEGER queryRef.page;
+--		DECLARE p_page_size INTEGER queryRef.page_size;
+
+		IF COALESCE(queryRef.account_number, '') = '' THEN
+			THROW USER EXCEPTION MESSAGE 4001 VALUES ('account_number is missing');
+		END IF;
+
+--		IF COALESCE(InputRoot.HTTPInputHeader."X-Request-Id", '') = '' THEN
+--			THROW USER EXCEPTION MESSAGE 4001 VALUES ('X-Request-ID is missing');
+--		END IF;
+--		
+--		IF (queryRef.page IS NOT NULL) AND (CAST(queryRef.page AS INTEGER DEFAULT NULL) IS NULL) THEN
+--			THROW USER EXCEPTION MESSAGE 4002 VALUES ('Page must be a numeric value');
+--		END IF;
+		-- Kiểm tra Page Size
+--		IF (queryRef.page_size IS NOT NULL) AND (CAST(queryRef.page_size AS INTEGER DEFAULT NULL) IS NULL) THEN
+--			THROW USER EXCEPTION MESSAGE 4002 VALUES ('Page size must be a numeric value');
+--		END IF;
+--		IF (p_page IS NULL) THEN
+--			SET p_page =1;
+--		END IF;
+--
+--		IF (p_page_size IS NULL) THEN
+--			SET p_page_size = 20;
+--		END IF;
+		DECLARE p_total_records INTEGER 1;
+		DECLARE p_error_code CHARACTER 'C000';
+		DECLARE p_error_description CHARACTER;
+		CALL GET_LOAN_BY_ACCOUNT_NUMBER(account_number, p_error_code, p_error_description,p_total_records, Environment.Variables.LOAN.P_CURSOR[]);
+		CREATE FIELD OutputRoot.JSON.Data;
+		SET OutputRoot.Properties.MessageType = 'JSON';
+		DECLARE ref REFERENCE TO OutputRoot.JSON.Data;
+		IF p_error_code ='C000' THEN
+			-- 1. Thiết lập định dạng đầu ra là JSON
+			-- Set status
+			SET ref.status = 'SUCCESS';
+			CREATE FIELD ref.data.loan_detail;
+			DECLARE dataRef REFERENCE TO ref.data.loan_detail;
+			SET dataRef.account_number = Environment.Variables.LOAN.P_CURSOR[1].ACCOUNT_NUMBER;
+			SET dataRef.produc_code = Environment.Variables.LOAN.P_CURSOR[1].PRODUCT_CODE;
+			SET dataRef.currency = Environment.Variables.LOAN.P_CURSOR[1].CURRENCY;
+			SET dataRef.contract_number = Environment.Variables.LOAN.P_CURSOR[1].CONTRACT_NUMBER;
+			SET dataRef.loan_status = Environment.Variables.LOAN.P_CURSOR[1].LOAN_STATUS;
+			SET dataRef.disbursement_amount = Environment.Variables.LOAN.P_CURSOR[1].DISBURSEMENT_AMOUNT;
+			SET dataRef.outstanding_amount = Environment.Variables.LOAN.P_CURSOR[1].OUTSTANDING_AMOUNT;
+			SET dataRef.payment_amount = Environment.Variables.LOAN.P_CURSOR[1].PAYMENT_AMOUNT;
+			SET dataRef.disbursement_date = Environment.Variables.LOAN.P_CURSOR[1].DISBURSEMENT_DATE;
+			SET dataRef.maturity_date = Environment.Variables.LOAN.P_CURSOR[1].MATURITY_DATE;
+			SET dataRef.full_repayment_date = Environment.Variables.LOAN.P_CURSOR[1].FULL_PAYMENT_DATE;
+		ELSE
+			SET ref.status = 'FAILURE';
+			SET ref.error_code = p_error_code;
+			SET ref.message = p_error_description;
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = '500';
+		END IF;
+		DECLARE bodyBlob BLOB ASBITSTREAM(OutputRoot.JSON.Data);
+		CALL logBLOB('Response - Body ', bodyBlob);
+		RETURN TRUE;
+	END;
+
+	CREATE PROCEDURE GET_LOAN_BY_ACCOUNT_NUMBER (
+	IN account_number CHARACTER,
+--	IN p_page INTEGER,
+--	IN p_page_size INTEGER,
+	OUT p_error_code CHARACTER,
+	OUT p_error_description CHARACTER,
+	OUT p_total_records INTEGER
+	)
+	LANGUAGE DATABASE DYNAMIC RESULT SETS 1
+	EXTERNAL NAME "RLOS.GET_LOAN_BY_ACCOUNT_NUMBER";
+
+END MODULE;

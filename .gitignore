@@ -1,0 +1,28 @@
+# --- IDE & Editors (Cấu hình riêng của máy, không nên đưa lên) ---
+.idea/
+.metadata/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# --- Build & Output (File sinh ra khi chạy code) ---
+bin/
+build/
+target/
+out/
+classes/
+https/
+forceServerHTTPSecurityProfile/
+
+# --- Logs (File nhật ký hệ thống) ---
+*.log
+
+# --- OS System Files (File rác của hệ điều hành) ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- Specific for Integration/IBM ACE (Nếu có) ---
+*.bar

@@ -1,0 +1,79 @@
+
+
+CREATE COMPUTE MODULE CoreAPIInputFailureHandler_Failure
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE exceptionRef REFERENCE TO InputExceptionList.[1];
+		IF LASTMOVE(exceptionRef) THEN
+			--SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = '500';
+			--SET OutputRoot.HTTPReplyHeader."X-Original-HTTP-Status-Code" = 500;
+			--SET OutputRoot.JSON.Data.ResponseMessage = 'Error occured while logging the message';
+			--SET OutputRoot.JSON.Data.Exception = exceptionRef;
+		END IF;
+
+		DECLARE error, place, lastPlace INTEGER;
+		DECLARE text, nodeName, label, flowName CHARACTER;
+		-- Trỏ vào Exception đầu tiên
+		DECLARE start REFERENCE TO InputExceptionList.*[1];
+
+		WHILE start.Number IS NOT NULL DO
+			SET error = start.Number;
+			-- KIỂM TRA NẾU LÀ USER EXCEPTION (Mã 4002 hoặc các mã tự định nghĩa)
+			-- Nội dung THROW nằm trong Insert[1].Text, không phải start.Text
+			IF error = 4002 OR start.Insert[1].Text IS NOT NULL THEN
+				SET text = start.Insert[1].Text;
+			ELSEIF start.Text IS NOT NULL AND start.Text <> '' THEN
+				SET text = SUBSTRING(start.Text FROM 1 FOR 250);
+			ELSE
+				-- Nếu không có cả hai, lấy Text mặc định của hệ thống
+				SET text = 'Unknown Error';
+			END IF;
+			-- Giữ nguyên logic lấy Label, NodeName và FlowName của bạn
+			SET label = start.Label;
+			SET place = POSITION('.' IN label);
+			SET lastPlace = place;
+			WHILE place <> 0 DO
+				SET label = SUBSTRING(label FROM (place+1));
+				SET place = POSITION('.' IN label);
+				SET lastPlace = lastPlace + place;
+			END WHILE;
+
+			SET label = start.Label;
+			IF label IS NOT NULL AND label <> '' THEN
+				IF lastPlace > 0 THEN
+					SET flowName = SUBSTRING(label FROM 1 FOR (lastPlace-1));
+					SET nodeName = SUBSTRING(label FROM (lastPlace+1));
+				END IF;
+			END IF;
+			-- Di chuyển xuống node con tiếp theo
+			MOVE start LASTCHILD;
+		END WHILE;
+		-- Sau khi kết thúc vòng lặp, biến 'error' sẽ là 4002
+		-- và biến 'text' sẽ là 'Page must be a numeric value'		
+		SET OutputRoot.JSON.Data.status = 'FAILURE';
+		IF (error = 4001 OR error = 4002) THEN
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = '400';
+			SET OutputRoot.JSON.Data.error_code = '400';
+			SET OutputRoot.JSON.Data.message = text;
+		ELSE
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = '500';
+			SET OutputRoot.JSON.Data.error_code = '500';
+			SET OutputRoot.JSON.Data.message = 'Internal server error';
+		END IF;		
+		RETURN TRUE;
+	END;
+
+	CREATE PROCEDURE CopyMessageHeaders() BEGIN
+		DECLARE I INTEGER 1;
+		DECLARE J INTEGER;
+		SET J = CARDINALITY(InputRoot.*[]);
+		WHILE I < J DO
+			SET OutputRoot.*[I] = InputRoot.*[I];
+			SET I = I + 1;
+		END WHILE;
+	END;
+
+	CREATE PROCEDURE CopyEntireMessage() BEGIN
+		SET OutputRoot = InputRoot;
+	END;
+END MODULE;

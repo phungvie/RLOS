@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ns2:restapiDescriptor xmlns="http://com.ibm.etools.mft.descriptor.base" xmlns:ns2="http://com.ibm.etools.mft.descriptor.restapi" definitionType="openapi_3" definitionFile="vnpay-api.yaml" implementation="gen/VnpayAPI.msgflow" https="true" definitionWithExtRef="false" faultFormat="JSON">
+    <references>
+        <sharedLibraryReference>
+            <libraryName>LoggingLibrary</libraryName>
+        </sharedLibraryReference>
+        <sharedLibraryReference>
+            <libraryName>VNPayLibrary</libraryName>
+        </sharedLibraryReference>
+    </references>
+    <ns2:operations>
+        <ns2:operation name="postInquiries" implementation="postInquiries.subflow"/>
+        <ns2:operation name="postPayments" implementation="postPayments.subflow"/>
+        <ns2:operation name="postRefunds" implementation="postRefunds.subflow"/>
+        <ns2:operation name="postRefundsInquiries" implementation="postRefundsInquiries.subflow"/>
+        <ns2:operation name="postRefundsStatusSync" implementation="postRefundsStatusSync.subflow"/>
+        <ns2:operation name="postValidations" implementation="postValidations.subflow"/>
+    </ns2:operations>
+    <ns2:errorHandlers>
+        <ns2:errorHandler type="CATCH" implementation="VnpayAPIInputCatchHandler.subflow"/>
+        <ns2:errorHandler type="FAILURE" implementation="VnpayAPIInputFailureHandler.subflow"/>
+        <ns2:errorHandler type="TIMEOUT" implementation="VnpayAPIInputTimeoutHandler.subflow"/>
+    </ns2:errorHandlers>
+</ns2:restapiDescriptor>

@@ -1,0 +1,504 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Core Banking API Service",
+    "description": "Tài liệu chuẩn hóa 6 API quản lý Khách hàng, Khoản vay và Tiền gửi.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/v1/core",
+      "description": "Sandbox Server"
+    }
+  ],
+  "paths": {
+    "/customers/check": {
+      "post": {
+        "summary": "Truy vấn thông tin khách hàng",
+        "tags": [
+          "Customer"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id_type",
+                  "id_number"
+                ],
+                "properties": {
+                  "id_type": {
+                    "type": "string",
+                    "example": "CCCD"
+                  },
+                  "id_number": {
+                    "type": "string",
+                    "example": "012345678901"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postCustomersCheck"
+      }
+    },
+    "/loans/by-cif": {
+      "get": {
+        "summary": "Truy vấn khoản vay theo CIF",
+        "tags": [
+          "Loan"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/cifQuery"
+          },
+          {
+            "$ref": "#/components/parameters/pageQuery"
+          },
+          {
+            "$ref": "#/components/parameters/pageSizeQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanListResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLoansByCif"
+      }
+    },
+    "/deposits/by-cif": {
+      "get": {
+        "summary": "Truy vấn thông tin tiền gửi theo CIF",
+        "tags": [
+          "Deposit"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/cifQuery"
+          },
+          {
+            "$ref": "#/components/parameters/pageQuery"
+          },
+          {
+            "$ref": "#/components/parameters/pageSizeQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositListResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getDepositByCif"
+      }
+    },
+    "/loans/payment-history": {
+      "get": {
+        "summary": "Truy vấn lịch sử trả nợ",
+        "tags": [
+          "Loan"
+        ],
+        "parameters": [
+          {
+            "name": "account_number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanPaymentHistoryResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLoansPaymentHistory"
+      }
+    },
+    "/loans/payment-due": {
+      "get": {
+        "summary": "Truy vấn lịch trả nợ",
+        "tags": [
+          "Loan"
+        ],
+        "parameters": [
+          {
+            "name": "account_number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanPaymentDueResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLoansPaymentDue"
+      }
+    },
+    "/loans/by-account": {
+      "get": {
+        "summary": "Truy vấn khoản vay theo số tài khoản",
+        "tags": [
+          "Loan"
+        ],
+        "parameters": [
+          {
+            "name": "account_number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/pageQuery"
+          },
+          {
+            "$ref": "#/components/parameters/pageSizeQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanListResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLoansByAccount"
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "cifQuery": {
+        "name": "cif",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "pageQuery": {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "example": 1
+        }
+      },
+      "pageSizeQuery": {
+        "name": "page_size",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "example": 20
+        }
+      }
+    },
+    "schemas": {
+      "CustomerDetail": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "OK"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "cif": {
+                "type": "string"
+              },
+              "full_name": {
+                "type": "string"
+              },
+              "date_of_birth": {
+                "type": "string",
+                "format": "date"
+              },
+              "gender": {
+                "type": "string"
+              },
+              "id_type": {
+                "type": "string"
+              },
+              "id_number": {
+                "type": "string"
+              },
+              "id_issue_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "id_expiry_date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
+              },
+              "id_place_of_issue": {
+                "type": "string"
+              },
+              "address_of_registration": {
+                "type": "string"
+              },
+              "mobile_phone": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "nhom_no": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "LoanListResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "OK"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LoanDetail"
+                }
+              },
+              "total": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "LoanDetail": {
+        "type": "object",
+        "properties": {
+          "account_number": {
+            "type": "string"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "loan_status": {
+            "type": "string"
+          },
+          "disbursement_amount": {
+            "type": "number"
+          },
+          "outstanding_amount": {
+            "type": "number"
+          },
+          "payment_amount": {
+            "type": "number"
+          },
+          "disbursement_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "maturity_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "full_repayment_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
+      "LoanPaymentDueResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "OK"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "scheduled_repayments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "due_date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "principal_due": {
+                      "type": "number"
+                    },
+                    "interest_due": {
+                      "type": "number"
+                    },
+                    "amount_due": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "LoanPaymentHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "OK"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "actual_repayments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "posting_date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "principal_paid": {
+                      "type": "number"
+                    },
+                    "interest_paid": {
+                      "type": "number"
+                    },
+                    "amount_paid": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "DepositListResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "OK"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DepositDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DepositDetail": {
+        "type": "object",
+        "properties": {
+          "account_number": {
+            "type": "string"
+          },
+          "deposit_type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "outstanding_amount": {
+            "type": "number"
+          },
+          "rate": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string",
+            "nullable": true
+          },
+          "open_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "maturity_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "renewable_flag": {
+            "type": "boolean"
+          },
+          "free_amount": {
+            "type": "number",
+            "nullable": true
+          }
+        }
+      }
+    }
+  }
+}

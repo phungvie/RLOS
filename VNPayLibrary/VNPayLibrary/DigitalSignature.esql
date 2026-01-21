@@ -1,0 +1,12 @@
+BROKER SCHEMA VNPayLibrary
+
+
+
+
+CREATE FUNCTION sign (
+    message CHARACTER,
+    privateKeyPem CHARACTER
+)
+RETURNS CHARACTER
+LANGUAGE JAVA
+EXTERNAL NAME "vn.com.vrb.sha256.DigitalSignature.sign";

@@ -1,0 +1,63 @@
+
+
+PATH com.ishahzadtech.ace.logging;
+CREATE COMPUTE MODULE postCustomersCheck_Connect_Database
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE id_type CHARACTER InputRoot.JSON.Data.id_type;
+		DECLARE id_number CHARACTER InputRoot.JSON.Data.id_number;
+
+		DECLARE headerBlob BLOB ASBITSTREAM(InputRoot.HTTPInputHeader);
+		CALL logBLOB('Request - Header  ', headerBlob);
+
+		IF COALESCE(InputRoot.HTTPInputHeader."X-Request-Id", '') = '' THEN
+			THROW USER EXCEPTION MESSAGE 4001 VALUES ('X-Request-ID is missing');
+		END IF;
+		
+		DECLARE p_error_code CHARACTER 'C000';
+		DECLARE p_error_description CHARACTER;
+		CALL GET_PERSONAL_DOCUMENT(id_type,id_number, p_error_code, p_error_description, Environment.Variables.CUST.P_CURSOR[]);
+		CREATE FIELD OutputRoot.JSON.Data;
+		DECLARE ref REFERENCE TO OutputRoot.JSON.Data;
+		SET OutputRoot.Properties.MessageType = 'JSON';
+		IF p_error_code ='C000' THEN
+			-- 1. Thiết lập định dạng đầu ra là JSON
+			-- Set status
+			SET ref.status = 'SUCCESS';
+			-- Tạo folder "data"
+			CREATE FIELD ref.data;
+			DECLARE dataRef REFERENCE TO ref.data;
+			--SET dataRef = Environment.Variables.CUST.P_CURSOR[1];
+			-- Mapping các trường dữ liệu
+			SET dataRef.cif = Environment.Variables.CUST.P_CURSOR[1].CIF;
+			SET dataRef.full_name = Environment.Variables.CUST.P_CURSOR[1].FULL_NAME;
+			SET dataRef.date_of_birth = Environment.Variables.CUST.P_CURSOR[1].DATE_OF_BIRTH;
+			SET dataRef.gender = Environment.Variables.CUST.P_CURSOR[1].GENDER;
+			SET dataRef.id_type = Environment.Variables.CUST.P_CURSOR[1].ID_TYPE;
+			SET dataRef.id_number = Environment.Variables.CUST.P_CURSOR[1].ID_NUMBER;
+			SET dataRef.id_issue_date = Environment.Variables.CUST.P_CURSOR[1].ID_ISSUE_DATE;
+			SET dataRef.id_expiry_date = Environment.Variables.CUST.P_CURSOR[1].ID_EXPIRY_DATE;
+			SET dataRef.id_place_of_issue = Environment.Variables.CUST.P_CURSOR[1].ID_PLACE_OF_ISSUE;
+			SET dataRef.address_of_registration = Environment.Variables.CUST.P_CURSOR[1].REGISTERED_ADDRESS;
+			SET dataRef.mobile_phone = Environment.Variables.CUST.P_CURSOR[1].MOBILE_PHONE;
+			SET dataRef.email = Environment.Variables.CUST.P_CURSOR[1].EMAIL;
+			SET dataRef.debt_group = Environment.Variables.CUST.P_CURSOR[1].NHOM_NO;
+		ELSE
+			SET ref.status = 'FAILURE';
+			SET ref.error_code = p_error_code;
+			SET ref.message = p_error_description;
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = '500';
+		END IF;
+		DECLARE bodyBlob BLOB ASBITSTREAM(OutputRoot.JSON.Data);
+		CALL logBLOB('Response - Body ', bodyBlob);
+		RETURN TRUE;
+	END;
+	CREATE PROCEDURE GET_PERSONAL_DOCUMENT (
+	IN id_type CHARACTER,
+	IN id_number CHARACTER,
+	OUT p_error_code CHARACTER,
+	OUT p_error_description CHARACTER
+	)
+	LANGUAGE DATABASE DYNAMIC RESULT SETS 1
+	EXTERNAL NAME "RLOS.GET_PERSONAL_DOCUMENT";
+END MODULE;

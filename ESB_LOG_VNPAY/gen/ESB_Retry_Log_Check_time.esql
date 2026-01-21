@@ -1,0 +1,22 @@
+BROKER SCHEMA gen
+
+
+CREATE FILTER MODULE ESB_Retry_Log_Check_time
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE waitHour INTEGER 1;
+		DECLARE waitMin INTEGER 10;
+		DECLARE creationHour INTEGER EXTRACT (HOUR FROM CAST (Root.Properties.CreationTime AS TIMESTAMP));
+		DECLARE currentHour INTEGER EXTRACT (HOUR FROM CURRENT_TIME);
+		DECLARE creationDay INTEGER EXTRACT (DAY FROM CAST (Root.Properties.CreationTime AS TIMESTAMP));
+		DECLARE currentDay INTEGER EXTRACT (DAY FROM CURRENT_DATE);
+		DECLARE creationMin INTEGER EXTRACT (MINUTE FROM CAST (Root.Properties.CreationTime AS TIMESTAMP));
+		DECLARE currentMin INTEGER EXTRACT (MINUTE FROM CURRENT_TIME);
+		IF  currentMin >= creationMin+waitMin  OR currentHour >= creationHour + waitHour OR currentDay > creationDay THEN
+			RETURN TRUE;
+		ELSE
+			RETURN FALSE;
+		END IF;
+	END;
+
+END MODULE;

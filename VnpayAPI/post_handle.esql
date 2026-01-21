@@ -1,0 +1,72 @@
+
+
+CREATE COMPUTE MODULE postInquiries_handle
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		-- CALL CopyMessageHeaders();
+		-- CALL CopyEntireMessage();
+		DECLARE errorCode CHARACTER '';
+	    DECLARE errorText CHARACTER '';
+	    DECLARE isTimeout BOOLEAN FALSE;	
+	    -- Duyệt ExceptionList
+	    DECLARE ref REFERENCE TO InputExceptionList.*[1];
+	
+	    WHILE LASTMOVE(ref) DO
+	      IF ref.Number IN (
+	          2230,   -- HTTP timeout
+	          2231,   -- Socket timeout
+	          3162    -- HTTP transport error
+	      ) THEN
+	        SET isTimeout = TRUE;
+	      END IF;
+	
+	      SET errorText = errorText || COALESCE(ref.Text, '') || ' | ';
+	      MOVE ref NEXTSIBLING;
+	    END WHILE;
+	
+	    ------------------------------------------------------------------
+	    -- Trường hợp TIMEOUT
+	    ------------------------------------------------------------------
+	    IF isTimeout THEN
+	      SET errorCode = '68'; -- Pending / Timeout
+	      SET errorText = 'Transaction pending due to VNPAY timeout';
+	
+	      -- Lưu trạng thái cho đối soát
+	      SET Environment.VNPAY.Status = 'PENDING';
+	      SET Environment.VNPAY.Error = 'TIMEOUT';
+	
+	    ELSE
+	    ------------------------------------------------------------------
+	    -- Trường hợp lỗi khác
+	    ------------------------------------------------------------------
+	      SET errorCode = '99';
+	      SET errorText = 'VNPAY system error';
+	
+	      SET Environment.VNPAY.Status = 'FAIL';
+	    END IF;
+	
+	    ------------------------------------------------------------------
+	    -- Build response JSON trả về client
+	    ------------------------------------------------------------------
+--	    CREATE LASTCHILD OF OutputRoot.JSON.Data TYPE NameValue;
+	    SET OutputRoot.JSON.Data.code = errorCode;
+	    SET OutputRoot.JSON.Data.message = errorText;
+	    SET OutputRoot.JSON.Data.requestId =
+	        COALESCE(InputRoot.JSON.Data.requestId, '');
+		RETURN TRUE;
+	END;
+
+	CREATE PROCEDURE CopyMessageHeaders() BEGIN
+		DECLARE I INTEGER 1;
+		DECLARE J INTEGER;
+		SET J = CARDINALITY(InputRoot.*[]);
+		WHILE I < J DO
+			SET OutputRoot.*[I] = InputRoot.*[I];
+			SET I = I + 1;
+		END WHILE;
+	END;
+
+	CREATE PROCEDURE CopyEntireMessage() BEGIN
+		SET OutputRoot = InputRoot;
+	END;
+END MODULE;

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policies>
+  <policy policyType="UserDefined" policyName="EndpointURL" policyTemplate="UserDefined">
+    <baseUrlVNPAY>http://172.16.36.65:8386/</baseUrlVNPAY>
+  </policy>
+</policies>

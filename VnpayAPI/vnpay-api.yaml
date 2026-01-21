@@ -1,0 +1,587 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "VNPay Integration API",
+    "description": "API tích hợp dịch vụ VNPay cho hệ thống ngân hàng (ACE Integration)",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/v1/vnpay",
+      "description": "Production server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic"
+      }
+    },
+    "parameters": {
+      "X-Client-Id": {
+        "in": "header",
+        "name": "X-Client-Id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "example": "MBCN"
+        }
+      },
+      "X-Request-Id": {
+        "in": "header",
+        "name": "X-Request-Id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "example": "4da5d8eb-6187-40ee-a128-2919d21e7d2c"
+        }
+      },
+      "X-Datetime": {
+        "in": "header",
+        "name": "X-Datetime",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "example": "20260110100322"
+        }
+      }
+    },
+    "schemas": {
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "00"
+          },
+          "message": {
+            "type": "string",
+            "example": "Success"
+          }
+        }
+      },
+      "CommonResponseMetadata": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "responseId": {
+            "type": "string"
+          },
+          "responseTime": {
+            "type": "string"
+          }
+        }
+      },
+      "SourceMoneyRequest": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "mobile": {
+                "type": "string"
+              },
+              "qrCodes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SourceMoneyResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StatusResponse"
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommonResponseMetadata"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "soureMoney": {
+                    "type": "string",
+                    "example": "01,02,03"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "CheckQRRequest": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "quantity": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "qrInfor": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "orderCode": {
+                "type": "string"
+              },
+              "voucherCode": {
+                "type": "string"
+              },
+              "mobile": {
+                "type": "string"
+              },
+              "debitAmount": {
+                "type": "string"
+              },
+              "addValue": {
+                "type": "object",
+                "properties": {
+                  "payMethod": {
+                    "type": "string"
+                  },
+                  "typeSource": {
+                    "type": "string"
+                  },
+                  "bankCard": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CheckQRResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StatusResponse"
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommonResponseMetadata"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mccCodeVnpay": {
+                    "type": "string"
+                  },
+                  "mccDescVnpay": {
+                    "type": "string"
+                  },
+                  "confirmId": {
+                    "type": "string"
+                  },
+                  "promotionValue": {
+                    "type": "string"
+                  },
+                  "merchantEnterprise": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "PaymentRequest": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "confirmId": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "quantity": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "qrInfor": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "orderCode": {
+                "type": "string"
+              },
+              "traceTransfer": {
+                "type": "string"
+              },
+              "mobile": {
+                "type": "string"
+              },
+              "debitAmount": {
+                "type": "string"
+              },
+              "realAmount": {
+                "type": "string"
+              },
+              "accountNo": {
+                "type": "string"
+              },
+              "userName": {
+                "type": "string"
+              },
+              "payDate": {
+                "type": "string"
+              },
+              "addValue": {
+                "type": "object",
+                "properties": {
+                  "payMethod": {
+                    "type": "string"
+                  },
+                  "typeSource": {
+                    "type": "string"
+                  },
+                  "bankCard": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "RefundStatusSyncRequest": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "refundTrace": {
+                "type": "string"
+              },
+              "orderCode": {
+                "type": "string"
+              },
+              "traceTransfer": {
+                "type": "string"
+              },
+              "payDate": {
+                "type": "string"
+              },
+              "userName": {
+                "type": "string"
+              },
+              "refundStatus": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/source-money/validations": {
+      "post": {
+        "summary": "Kiểm tra nguồn tiền trước hạch toán",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Client-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Datetime"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceMoneyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceMoneyResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postValidations"
+      }
+    },
+    "/inquiries": {
+      "post": {
+        "summary": "Kiểm tra thông tin nợ (Check QR)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Client-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Datetime"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckQRRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckQRResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postInquiries"
+      }
+    },
+    "/payments": {
+      "post": {
+        "summary": "Gửi điện thanh toán nợ dịch vụ vnpay",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Client-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Datetime"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "$ref": "#/components/schemas/StatusResponse"
+                    },
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postPayments"
+      }
+    },
+    "/refunds": {
+      "post": {
+        "summary": "Yêu cầu hoàn trả",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Client-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Datetime"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "$ref": "#/components/schemas/StatusResponse"
+                    },
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "externalDocs": {
+          "url": "postRefunds"
+        }
+      }
+    },
+    "/refunds/inquiries": {
+      "post": {
+        "summary": "Kiểm tra trạng thái hoàn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Client-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Datetime"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "$ref": "#/components/schemas/StatusResponse"
+                    },
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postRefundsInquiries"
+      }
+    },
+    "/refunds/status-sync": {
+      "post": {
+        "summary": "Cập nhật trạng thái hoàn tiền dịch vụ vnpay",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Client-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Datetime"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundStatusSyncRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "$ref": "#/components/schemas/StatusResponse"
+                    },
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postRefundsStatusSync"
+      }
+    }
+  }
+}
